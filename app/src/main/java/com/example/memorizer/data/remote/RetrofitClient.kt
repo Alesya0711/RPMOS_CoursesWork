@@ -1,4 +1,3 @@
-
 package com.example.memorizer.data.remote
 
 import android.content.Context
@@ -42,16 +41,28 @@ object RetrofitClient {
     private var retrofit: Retrofit? = null
 
     /**
+     * Адрес сервера, который подставляют тесты интерфейса вместо настоящего.
+     *
+     * Если равен `null`, адрес определяется по типу устройства (см. [getBaseUrl]).
+     */
+    @Volatile
+    private var baseUrlOverride: String? = null
+
+    /**
      * Определяет базовый URL серверной части приложения.
      *
      * Для эмулятора Android используется специальный адрес `10.0.2.2`,
      * позволяющий обращаться к локальному серверу компьютера.
      * Для физического устройства используется `localhost`,
      * если предварительно настроено перенаправление порта.
+     * Если тест интерфейса задал свой адрес (см. [overrideBaseUrl]),
+     * возвращается он.
      *
      * @return базовый URL сервера с завершающим символом `/`.
      */
     private fun getBaseUrl(): String {
+        baseUrlOverride?.let { return it }
+
         return if (isEmulator()) {
             "http://10.0.2.2:8080/"
         } else {
@@ -144,6 +155,23 @@ object RetrofitClient {
     fun clearSession(context: Context) {
         retrofit(context)
         cookieJar?.clear()
+    }
+
+    /**
+     * Направляет запросы приложения на другой адрес. Используется только в тестах интерфейса,
+     * где вместо настоящего сервера отвечает заглушка.
+     *
+     * Созданный ранее клиент сбрасывается, поэтому следующий запрос строит его заново
+     * уже с новым адресом.
+     *
+     * @param url адрес заглушки или `null`, чтобы вернуть обычный адрес сервера.
+     */
+    internal fun overrideBaseUrl(url: String?) {
+        synchronized(this) {
+            baseUrlOverride = url
+            retrofit = null
+            cookieJar = null
+        }
     }
 
     /**

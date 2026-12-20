@@ -35,7 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 
 /**
- * Отображает экран входа в аккаунт MEMORA.
+ * Отображает экран входа в аккаунт.
  *
  * Предоставляет поля для ввода имени пользователя и пароля,
  * отображает состояние загрузки и сообщение об ошибке.
@@ -121,6 +121,7 @@ fun LoginScreen(
  * @param onRegister обработчик отправки данных нового пользователя.
  * @param onBackToLogin обработчик возврата к экрану входа.
  */
+
 @Composable
 fun RegisterScreen(
     isLoading: Boolean,
@@ -132,11 +133,15 @@ fun RegisterScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var validationMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     AuthColumn(title = "Создание аккаунта") {
         OutlinedTextField(
             value = username,
-            onValueChange = { username = it },
+            onValueChange = {
+                username = it
+                validationMessage = null
+            },
             label = { Text("Имя пользователя") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
@@ -144,7 +149,10 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = email,
-            onValueChange = { email = it },
+            onValueChange = {
+                email = it
+                validationMessage = null
+            },
             label = { Text("Электронная почта") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
@@ -152,7 +160,10 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                validationMessage = null
+            },
             label = { Text("Пароль") },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
@@ -161,16 +172,21 @@ fun RegisterScreen(
 
         OutlinedTextField(
             value = confirmPassword,
-            onValueChange = { confirmPassword = it },
+            onValueChange = {
+                confirmPassword = it
+                validationMessage = null
+            },
             label = { Text("Повторите пароль") },
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
 
-        if (message != null) {
+        val displayedMessage = validationMessage ?: message
+
+        if (displayedMessage != null) {
             Text(
-                text = message,
+                text = displayedMessage,
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -178,12 +194,25 @@ fun RegisterScreen(
 
         Button(
             onClick = {
-                onRegister(
-                    username.trim(),
-                    email.trim(),
-                    password,
-                    confirmPassword
-                )
+                validationMessage = when {
+                    !android.util.Patterns.EMAIL_ADDRESS
+                        .matcher(email.trim()).matches() ->
+                        "Введите корректный адрес электронной почты"
+
+                    password != confirmPassword ->
+                        "Пароли не совпадают"
+
+                    else -> null
+                }
+
+                if (validationMessage == null) {
+                    onRegister(
+                        username.trim(),
+                        email.trim(),
+                        password,
+                        confirmPassword
+                    )
+                }
             },
             modifier = Modifier.fillMaxWidth(),
             enabled = username.isNotBlank() &&
@@ -212,6 +241,7 @@ fun RegisterScreen(
         }
     }
 }
+
 
 /**
  * Создаёт общую прокручиваемую колонку для экранов авторизации.
